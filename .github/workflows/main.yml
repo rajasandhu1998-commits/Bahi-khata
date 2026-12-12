@@ -15,10 +15,15 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.14.3'
-      - name: Unzip and build
+      - name: Find project and build
         run: |
-          unzip -q *.zip -d src
-          cd src/*/
+          set -e
+          echo "Files in the repository:"; ls -la
+          Z=$(find . -iname '*.zip' -not -path './.git/*' | head -n 1)
+          if [ -n "$Z" ]; then echo "Unzipping $Z"; unzip -q -o "$Z" -d src; fi
+          P=$(find . -name settings.gradle -not -path './.git/*' | head -n 1)
+          if [ -z "$P" ]; then echo "PROJECT NOT FOUND: upload Bahi Android project.zip to the repository"; exit 1; fi
+          cd "$(dirname "$P")"
           gradle assembleRelease --no-daemon
           cp app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/Bahi.apk"
       - uses: actions/upload-artifact@v4
